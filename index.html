@@ -1,0 +1,2519 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Target Onboarding Flowchart Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      /* Custom Studio Styling & Grid Canvas */
+      :root {
+        --grid-color-dark: rgba(148, 163, 184, 0.08);
+        --grid-color-light: rgba(15, 23, 42, 0.07);
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .canvas-grid-dark {
+        background-color: #090d16;
+        background-image:
+          radial-gradient(
+            circle at 50% 0%,
+            rgba(56, 189, 248, 0.07),
+            transparent 55%
+          ),
+          linear-gradient(
+            to right,
+            var(--grid-color-dark) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            var(--grid-color-dark) 1px,
+            transparent 1px
+          );
+        background-size:
+          100% 100%,
+          32px 32px,
+          32px 32px;
+      }
+
+      .canvas-grid-light {
+        background-color: #f8fafc;
+        background-image:
+          radial-gradient(
+            circle at 50% 0%,
+            rgba(14, 165, 233, 0.08),
+            transparent 55%
+          ),
+          linear-gradient(
+            to right,
+            var(--grid-color-light) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            var(--grid-color-light) 1px,
+            transparent 1px
+          );
+        background-size:
+          100% 100%,
+          32px 32px,
+          32px 32px;
+      }
+
+      /* Node Highlight Glow Animation */
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          box-shadow:
+            0 0 0 3px rgba(56, 189, 248, 0.85),
+            0 0 28px rgba(56, 189, 248, 0.55);
+        }
+        50% {
+          box-shadow:
+            0 0 0 6px rgba(129, 140, 248, 0.9),
+            0 0 42px rgba(129, 140, 248, 0.75);
+        }
+      }
+
+      .node-highlighted {
+        animation: pulseGlow 2s infinite ease-in-out;
+        z-index: 30 !important;
+        transform: scale(1.025);
+      }
+
+      .node-dimmed {
+        opacity: 0.24;
+        filter: grayscale(40%);
+      }
+
+      .flow-node {
+        transition:
+          transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.25s ease,
+          box-shadow 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .flow-node:hover {
+        transform: translateY(-2px);
+        z-index: 25;
+      }
+
+      /* Custom Scrollbar for Drawers */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.25);
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(148, 163, 184, 0.45);
+      }
+
+      /* Print / PDF Styles */
+      @media print {
+        body {
+          overflow: visible !important;
+          background: #ffffff !important;
+          color: #0f172a !important;
+        }
+        #top-toolbar,
+        #rec-bar,
+        #rec-drawer,
+        #edit-modal,
+        #zoom-controls,
+        #toast-container {
+          display: none !important;
+        }
+        #canvas-viewport {
+          position: static !important;
+          width: 100% !important;
+          height: auto !important;
+          overflow: visible !important;
+          background: #ffffff !important;
+        }
+        #canvas-stage {
+          transform: scale(0.46) translate(0px, 0px) !important;
+          transform-origin: top left !important;
+        }
+        @page {
+          size: landscape;
+          margin: 8mm;
+        }
+      }
+    </style>
+  </head>
+  <body class="canvas-grid-dark text-slate-100 h-screen w-screen flex flex-col">
+    <!-- TOP GLASSMORPHIC STUDIO TOOLBAR -->
+    <header
+      id="top-toolbar"
+      class="relative z-40 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-800/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-xl shadow-sm"
+    >
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <div
+          class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white font-extrabold text-sm"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
+            />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1
+              class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white"
+            >
+              Target Onboarding Architecture
+            </h1>
+            <span
+              class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30"
+              >v2.0 Enhanced</span
+            >
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Explorer &amp; Business Flows • Click any node to edit • Drag canvas
+            to pan
+          </p>
+        </div>
+      </div>
+
+      <!-- Track Filter Controls -->
+      <div
+        class="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800"
+      >
+        <button
+          onclick="setTrackFilter('all')"
+          id="filter-all"
+          class="track-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
+        >
+          Full Flow
+        </button>
+        <button
+          onclick="setTrackFilter('explorer')"
+          id="filter-explorer"
+          class="track-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+        >
+          Explorer Only
+        </button>
+        <button
+          onclick="setTrackFilter('business')"
+          id="filter-business"
+          class="track-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+        >
+          Business Only
+        </button>
+      </div>
+
+      <!-- Right Action Controls: Add Note, Theme, Exports -->
+      <div class="flex items-center gap-2">
+        <button
+          onclick="openAddNodeModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+        >
+          <svg
+            class="w-3.5 h-3.5 text-emerald-500"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          <span class="hidden md:inline">Add Sticky / Node</span>
+        </button>
+
+        <!-- Export Dropdown / Direct Buttons -->
+        <div class="flex items-center gap-1.5">
+          <button
+            onclick="exportAsSVG()"
+            title="Download Editable Vector SVG for Figma / FigJam"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+              />
+            </svg>
+            <span>SVG (FigJam)</span>
+          </button>
+
+          <button
+            onclick="exportAsPNG()"
+            title="Download High-Resolution PNG Image"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-md shadow-sky-600/20 transition"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <span class="hidden sm:inline">PNG</span>
+          </button>
+
+          <button
+            onclick="window.print()"
+            title="Print or Save Clean Vector PDF"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 dark:bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition"
+          >
+            <svg
+              class="w-3.5 h-3.5 text-amber-400"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+              />
+            </svg>
+            <span class="hidden sm:inline">PDF</span>
+          </button>
+        </div>
+
+        <!-- Theme Switcher -->
+        <button
+          onclick="toggleTheme()"
+          id="theme-toggle"
+          title="Switch Light / Dark Canvas"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
+        >
+          <svg
+            id="icon-sun"
+            class="w-4 h-4 hidden dark:block text-amber-400"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+            />
+          </svg>
+          <svg
+            id="icon-moon"
+            class="w-4 h-4 block dark:hidden text-slate-700"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- RECOMMENDATION HIGHLIGHT BAR (REC #1 - REC #8) -->
+    <div
+      id="rec-bar"
+      class="relative z-30 flex items-center gap-2 px-4 py-2 bg-white/75 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 overflow-x-auto"
+    >
+      <span
+        class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap flex items-center gap-1.5 mr-1"
+      >
+        <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
+        Highlight Findings:
+      </span>
+      <button
+        onclick="selectRec(null)"
+        id="rec-pill-all"
+        class="rec-pill px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/40 transition"
+      >
+        All Nodes
+      </button>
+      <div id="rec-pills-container" class="flex items-center gap-1.5"></div>
+      <button
+        onclick="toggleRecDrawer()"
+        class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition"
+      >
+        <svg
+          class="w-3.5 h-3.5 text-indigo-400"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
+        </svg>
+        <span>Findings Drawer</span>
+      </button>
+    </div>
+
+    <!-- MAIN INTERACTIVE WORKSPACE -->
+    <div class="relative flex-1 w-full h-full overflow-hidden flex">
+      <!-- INFINITE PAN & ZOOM CANVAS VIEWPORT -->
+      <div
+        id="canvas-viewport"
+        class="relative flex-1 h-full overflow-hidden cursor-grab active:cursor-grabbing"
+      >
+        <div
+          id="canvas-stage"
+          class="absolute top-0 left-0 origin-top-left"
+          style="width: 2460px; height: 2150px"
+        >
+          <!-- SVG CONNECTOR LAYER -->
+          <svg
+            id="connectors-svg"
+            width="2460"
+            height="2150"
+            viewBox="0 0 2460 2150"
+            class="absolute inset-0 pointer-events-none"
+          >
+            <defs>
+              <!-- Arrowhead Markers -->
+              <marker
+                id="arrow-default"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+              </marker>
+              <marker
+                id="arrow-yes"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981" />
+              </marker>
+              <marker
+                id="arrow-no"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f43f5e" />
+              </marker>
+              <marker
+                id="arrow-indigo"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#818cf8" />
+              </marker>
+            </defs>
+
+            <!-- Track Region Backdrops -->
+            <rect
+              x="60"
+              y="340"
+              width="940"
+              height="1740"
+              rx="28"
+              fill="rgba(14, 165, 233, 0.03)"
+              stroke="rgba(14, 165, 233, 0.18)"
+              stroke-dasharray="8 6"
+              stroke-width="1.5"
+            />
+            <text
+              x="95"
+              y="378"
+              fill="#38bdf8"
+              font-family="Inter, sans-serif"
+              font-size="13"
+              font-weight="800"
+              letter-spacing="1.8"
+            >
+              LEFT TRACK • EXPLORER ONBOARDING FLOW
+            </text>
+
+            <rect
+              x="1050"
+              y="340"
+              width="1350"
+              height="1740"
+              rx="28"
+              fill="rgba(139, 92, 246, 0.03)"
+              stroke="rgba(139, 92, 246, 0.18)"
+              stroke-dasharray="8 6"
+              stroke-width="1.5"
+            />
+            <text
+              x="1085"
+              y="378"
+              fill="#a78bfa"
+              font-family="Inter, sans-serif"
+              font-size="13"
+              font-weight="800"
+              letter-spacing="1.8"
+            >
+              RIGHT TRACK • BUSINESS ONBOARDING &amp; CHANNEL VERIFICATION FLOW
+            </text>
+
+            <!-- Dynamic Connectors Group -->
+            <g id="connector-paths"></g>
+          </svg>
+
+          <!-- HTML NODES LAYER -->
+          <div id="nodes-layer" class="relative w-full h-full"></div>
+        </div>
+      </div>
+
+      <!-- EXECUTIVE DETAIL DRAWER (COLLAPSIBLE RIGHT PANEL) -->
+      <aside
+        id="rec-drawer"
+        class="relative z-30 w-80 sm:w-96 h-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col transition-all duration-300"
+      >
+        <div
+          class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between"
+        >
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+              Key Findings &amp; Guardrails
+            </h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Select a finding to illuminate its nodes
+            </p>
+          </div>
+          <button
+            onclick="toggleRecDrawer()"
+            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Active Recommendation Spotlight Box -->
+        <div
+          id="rec-spotlight"
+          class="p-4 bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-purple-500/10 border-b border-slate-200 dark:border-slate-800"
+        >
+          <div class="flex items-center justify-between mb-1.5">
+            <span
+              id="spotlight-badge"
+              class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-600 dark:text-sky-300"
+              >Architecture Overview</span
+            >
+            <button
+              onclick="selectRec(null)"
+              id="spotlight-clear"
+              class="hidden text-[11px] font-semibold text-sky-500 hover:underline"
+            >
+              Reset Filter
+            </button>
+          </div>
+          <h3
+            id="spotlight-title"
+            class="text-sm font-bold text-slate-900 dark:text-white mb-1"
+          >
+            All 8 Recommendations Integrated
+          </h3>
+          <p
+            id="spotlight-problem"
+            class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2"
+          >
+            Click any recommendation card below to highlight the exact decision
+            gates, security checks, and recovery flows added to the diagram.
+          </p>
+          <div
+            id="spotlight-solution-box"
+            class="hidden p-2.5 rounded-lg bg-white/80 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200"
+          >
+            <span class="font-bold text-emerald-500 block mb-0.5"
+              >Implemented Solution:</span
+            >
+            <span id="spotlight-solution"></span>
+          </div>
+        </div>
+
+        <!-- Scrollable List of 8 Recommendations -->
+        <div id="rec-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+      </aside>
+
+      <!-- FLOATING BOTTOM-LEFT LEGEND & ZOOM CONTROLS -->
+      <div
+        id="zoom-controls"
+        class="absolute bottom-4 left-4 z-30 flex flex-wrap items-center gap-2"
+      >
+        <!-- Legend Pill -->
+        <div
+          class="hidden md:flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-lg text-[11px] font-medium text-slate-600 dark:text-slate-300"
+        >
+          <span class="flex items-center gap-1.5"
+            ><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Start
+            / Stop</span
+          >
+          <span class="flex items-center gap-1.5"
+            ><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Process /
+            Form</span
+          >
+          <span class="flex items-center gap-1.5"
+            ><span class="w-2.5 h-2.5 rotate-45 bg-purple-500"></span>Decision
+            Gate</span
+          >
+          <span class="flex items-center gap-1.5"
+            ><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>Security
+            Guardrail</span
+          >
+          <span class="flex items-center gap-1.5"
+            ><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Error /
+            Recovery</span
+          >
+        </div>
+
+        <!-- Zoom Pill -->
+        <div
+          class="flex items-center gap-1 p-1 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-lg"
+        >
+          <button
+            onclick="zoomBy(-0.12)"
+            title="Zoom Out"
+            class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M20 12H4"
+              />
+            </svg>
+          </button>
+          <span
+            id="zoom-level-text"
+            class="px-2 text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 min-w-[48px] text-center"
+            >62%</span
+          >
+          <button
+            onclick="zoomBy(0.12)"
+            title="Zoom In"
+            class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+          </button>
+          <div class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
+          <button
+            onclick="fitToScreen()"
+            title="Fit Entire Diagram to Screen"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 text-sky-600 dark:text-sky-400 transition"
+          >
+            Fit Screen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INLINE NODE EDITOR / ADD STICKY MODAL -->
+    <div
+      id="edit-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4"
+    >
+      <div
+        class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+      >
+        <div
+          class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between"
+        >
+          <h3
+            id="modal-heading"
+            class="text-base font-bold text-slate-900 dark:text-white"
+          >
+            Edit Flowchart Node
+          </h3>
+          <button
+            onclick="closeEditModal()"
+            class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div>
+            <label
+              class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+              >Node Title</label
+            >
+            <input
+              id="edit-title"
+              type="text"
+              class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+          <div>
+            <label
+              class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+              >Details / Description</label
+            >
+            <textarea
+              id="edit-subtitle"
+              rows="3"
+              class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            ></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                >Recommendation Tag</label
+              >
+              <input
+                id="edit-badge"
+                type="text"
+                placeholder="e.g., Rec #2 • Security"
+                class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
+                >Node Taxonomy / Color</label
+              >
+              <select
+                id="edit-kind"
+                class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              >
+                <option value="process">Process / Form (Blue)</option>
+                <option value="decision">Decision Gate (Purple)</option>
+                <option value="security">Security Guardrail (Indigo)</option>
+                <option value="error">Error / Recovery (Rose/Amber)</option>
+                <option value="terminal">Start / Stop Pill (Emerald)</option>
+                <option value="note">Custom Sticky Note (Amber)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div
+          class="px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between"
+        >
+          <button
+            id="delete-node-btn"
+            onclick="deleteCurrentNode()"
+            class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition"
+          >
+            Delete Note
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              onclick="closeEditModal()"
+              class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+            >
+              Cancel
+            </button>
+            <button
+              onclick="saveNodeEdit()"
+              class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-md shadow-sky-600/20 transition"
+            >
+              Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div
+      id="toast-container"
+      class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"
+    ></div>
+
+    <script>
+      // =========================================================================
+      // 1. DATA MODEL: 8 KEY FINDINGS & RECOMMENDATIONS
+      // =========================================================================
+      const RECOMMENDATIONS = [
+        {
+          id: "rec1",
+          code: "Rec #1",
+          title: "Duplicate Account & Business Detection",
+          problem:
+            "No check existed for already-registered emails/phones or existing business profiles created by colleagues.",
+          solution:
+            'Added instant duplicate detection at signup entry and business creation with Login/Recovery or "Request Access to Existing Business Profile" flows.',
+        },
+        {
+          id: "rec2",
+          code: "Rec #2",
+          title: "OTP Security & Verification Limits",
+          problem:
+            "Unlimited OTP resend and verification attempts created brute-force and SMS/email abuse risks.",
+          solution:
+            "Enforced OTP expiration timers, resend cooldowns, strict attempt limits, and temporary account lockouts across all verification views.",
+        },
+        {
+          id: "rec3",
+          code: "Rec #3",
+          title: "Business Ownership Verification",
+          problem:
+            "Entering an official business name alone did not verify whether the registrant was authorized to represent the company.",
+          solution:
+            "Inserted an Ownership & Authorization verification gate before activating new business profiles.",
+        },
+        {
+          id: "rec4",
+          code: "Rec #4",
+          title: "Account Type Review & Switching",
+          problem:
+            "Users accidentally choosing Individual instead of Business had no clear path to review or correct their choice.",
+          solution:
+            "Added an explicit Account Type selection gate plus a Final Review summary allowing users to switch types before completion.",
+        },
+        {
+          id: "rec5",
+          code: "Rec #5",
+          title: "Password Strength & Account Recovery",
+          problem:
+            "Explorer registration lacked password-strength validation and forgotten-password recovery paths.",
+          solution:
+            "Added live password-strength rules during form entry and linked duplicate/login alerts to verified password reset.",
+        },
+        {
+          id: "rec6",
+          code: "Rec #6",
+          title: "Failed Verification & Outage Fallbacks",
+          problem:
+            "Dropped connections or SMS/Email gateway outages left users stranded without clear error recovery.",
+          solution:
+            "Added delivery/service health checks with clear error states, retry actions, and saved incomplete registration progress.",
+        },
+        {
+          id: "rec7",
+          code: "Rec #7",
+          title: "Business Communication Channel Re-Verification",
+          problem:
+            "Selected channels (WhatsApp, Phone Call, Email) lacked failure handling and re-verification rules when edited later.",
+          solution:
+            "Mandated OTP verification for every active channel and enforced re-verification whenever contact details are modified.",
+        },
+        {
+          id: "rec8",
+          code: "Rec #8",
+          title: "Privacy Policy & Legal Consent Gate",
+          problem:
+            "Personal and business data collection started without displaying Terms & Conditions or obtaining explicit user consent.",
+          solution:
+            "Introduced an upfront Legal Consent Gate requiring acceptance of Terms & Privacy Policy before onboarding begins.",
+        },
+      ];
+
+      // =========================================================================
+      // 2. FLOWCHART NODES ARCHITECTURE (COORDINATES DESIGNED FOR ZERO OVERLAP)
+      // =========================================================================
+      let nodes = [
+        // --- ENTRY & CONSENT GATE (CENTER TOP) ---
+        {
+          id: "start",
+          track: "common",
+          kind: "terminal",
+          x: 1120,
+          y: 36,
+          w: 180,
+          h: 54,
+          title: "START",
+          subtitle: "User initiates onboarding",
+          badge: "",
+          recs: [],
+        },
+        {
+          id: "consent_gate",
+          track: "common",
+          kind: "security",
+          x: 1010,
+          y: 125,
+          w: 400,
+          h: 86,
+          title: "Signup Page & Legal Consent Gate",
+          subtitle:
+            "User reviews & accepts Terms & Conditions and Privacy Policy before registration",
+          badge: "Rec #8 • Privacy & Consent",
+          recs: ["rec8"],
+        },
+        {
+          id: "select_user_type",
+          track: "common",
+          kind: "decision",
+          x: 1065,
+          y: 245,
+          w: 290,
+          h: 76,
+          title: "Select User Type?",
+          subtitle: "Choose Explorer or Business track",
+          badge: "Entry Split",
+          recs: [],
+        },
+
+        // --- LEFT TRACK: EXPLORER ONBOARDING FLOW ---
+        {
+          id: "exp_form",
+          track: "explorer",
+          kind: "process",
+          x: 360,
+          y: 410,
+          w: 340,
+          h: 94,
+          title: "Explorer Account Form",
+          subtitle:
+            "First Name, Last Name, Email, Password + Live Strength Validation",
+          badge: "Rec #5 • Password Rules",
+          recs: ["rec5"],
+        },
+        {
+          id: "exp_valid_input",
+          track: "explorer",
+          kind: "decision",
+          x: 380,
+          y: 555,
+          w: 300,
+          h: 80,
+          title: "Valid Email & Strong Password?",
+          subtitle: "Syntax & strength validation check",
+          badge: "Rec #5",
+          recs: ["rec5"],
+        },
+        {
+          id: "exp_inline_err",
+          track: "explorer",
+          kind: "error",
+          x: 90,
+          y: 558,
+          w: 220,
+          h: 74,
+          title: "Inline Field Error",
+          subtitle: "Highlight invalid email or weak password rules",
+          badge: "Validation Loop",
+          recs: ["rec5"],
+        },
+        {
+          id: "exp_dup_check",
+          track: "explorer",
+          kind: "decision",
+          x: 380,
+          y: 690,
+          w: 300,
+          h: 80,
+          title: "Email Already Registered?",
+          subtitle: "Duplicate account detection check",
+          badge: "Rec #1 • Duplicate Check",
+          recs: ["rec1"],
+        },
+        {
+          id: "exp_dup_recovery",
+          track: "explorer",
+          kind: "error",
+          x: 735,
+          y: 685,
+          w: 245,
+          h: 90,
+          title: "Duplicate Account Detected",
+          subtitle: "Route to Login or Password Reset via verified contact",
+          badge: "Rec #1 & #5",
+          recs: ["rec1", "rec5"],
+        },
+        {
+          id: "exp_otp_view",
+          track: "explorer",
+          kind: "security",
+          x: 360,
+          y: 825,
+          w: 340,
+          h: 92,
+          title: "Dispatch Email OTP & Verify View",
+          subtitle:
+            "Displays countdown timer, resend cooldown & attempt counter",
+          badge: "Rec #2 • OTP Security",
+          recs: ["rec2"],
+        },
+        {
+          id: "exp_service_ok",
+          track: "explorer",
+          kind: "decision",
+          x: 380,
+          y: 970,
+          w: 300,
+          h: 80,
+          title: "OTP Delivered & Service Online?",
+          subtitle: "Gateway & connectivity health check",
+          badge: "Rec #6 • Outage Check",
+          recs: ["rec6"],
+        },
+        {
+          id: "exp_outage_fallback",
+          track: "explorer",
+          kind: "error",
+          x: 85,
+          y: 965,
+          w: 235,
+          h: 90,
+          title: "Service / Delivery Fallback",
+          subtitle:
+            "Clear error state, retry option & save incomplete progress",
+          badge: "Rec #6 • Recovery",
+          recs: ["rec6"],
+        },
+        {
+          id: "exp_otp_valid",
+          track: "explorer",
+          kind: "decision",
+          x: 380,
+          y: 1110,
+          w: 300,
+          h: 80,
+          title: "OTP Valid & Within Limits?",
+          subtitle: "Checks expiry & max attempt cap",
+          badge: "Rec #2",
+          recs: ["rec2"],
+        },
+        {
+          id: "exp_otp_lockout",
+          track: "explorer",
+          kind: "error",
+          x: 735,
+          y: 1105,
+          w: 245,
+          h: 90,
+          title: "Invalid / Expired OTP Handler",
+          subtitle:
+            "Decrements remaining attempts or triggers temporary lockout",
+          badge: "Rec #2 • Lockout",
+          recs: ["rec2"],
+        },
+        {
+          id: "exp_dashboard",
+          track: "explorer",
+          kind: "process",
+          x: 390,
+          y: 1255,
+          w: 280,
+          h: 74,
+          title: "Explorer Dashboard",
+          subtitle: "Verified Explorer account active",
+          badge: "Onboarding Complete",
+          recs: [],
+        },
+        {
+          id: "exp_stop",
+          track: "explorer",
+          kind: "terminal",
+          x: 440,
+          y: 1375,
+          w: 180,
+          h: 52,
+          title: "STOP",
+          subtitle: "Explorer Flow End",
+          badge: "",
+          recs: [],
+        },
+
+        // --- RIGHT TRACK: BUSINESS ONBOARDING FLOW ---
+        {
+          id: "biz_eligibility",
+          track: "business",
+          kind: "process",
+          x: 1520,
+          y: 410,
+          w: 360,
+          h: 88,
+          title: "Business Eligibility Form",
+          subtitle:
+            "Enter Phone Number (Supported Regions only, e.g., UAE +971)",
+          badge: "Region Screening",
+          recs: [],
+        },
+        {
+          id: "biz_phone_valid",
+          track: "business",
+          kind: "decision",
+          x: 1545,
+          y: 545,
+          w: 310,
+          h: 80,
+          title: "Valid Phone & Not Duplicate?",
+          subtitle: "Checks region format & existing phone records",
+          badge: "Rec #1 • Duplicate Check",
+          recs: ["rec1"],
+        },
+        {
+          id: "biz_phone_err",
+          track: "business",
+          kind: "error",
+          x: 1930,
+          y: 542,
+          w: 260,
+          h: 86,
+          title: "Format Error OR Account Recovery",
+          subtitle: "Inline region error or route to Existing Login / Access",
+          badge: "Rec #1",
+          recs: ["rec1"],
+        },
+        {
+          id: "biz_phone_otp_view",
+          track: "business",
+          kind: "security",
+          x: 1515,
+          y: 675,
+          w: 370,
+          h: 90,
+          title: "Phone OTP Verification View",
+          subtitle:
+            "Enforces expiration, resend limits, lockout & outage fallback",
+          badge: "Rec #2 & #6 • Security",
+          recs: ["rec2", "rec6"],
+        },
+        {
+          id: "biz_phone_otp_valid",
+          track: "business",
+          kind: "decision",
+          x: 1555,
+          y: 810,
+          w: 290,
+          h: 76,
+          title: "Phone OTP Valid?",
+          subtitle: "Verifies SMS code within attempt cap",
+          badge: "Rec #2",
+          recs: ["rec2"],
+        },
+        {
+          id: "biz_phone_otp_err",
+          track: "business",
+          kind: "error",
+          x: 1930,
+          y: 808,
+          w: 255,
+          h: 80,
+          title: "OTP Error / Lockout Handler",
+          subtitle: "Invalid code warning or temporary lockout on max failures",
+          badge: "Rec #2 & #6",
+          recs: ["rec2", "rec6"],
+        },
+        {
+          id: "biz_account_type",
+          track: "business",
+          kind: "decision",
+          x: 1530,
+          y: 935,
+          w: 340,
+          h: 82,
+          title: "Select Account Type",
+          subtitle: "Individual vs. Business (Reviewable & Editable Later)",
+          badge: "Rec #4 • Type Flexibility",
+          recs: ["rec4"],
+        },
+
+        // Branch A: Individual
+        {
+          id: "biz_ind_form",
+          track: "business",
+          kind: "process",
+          x: 1120,
+          y: 1075,
+          w: 330,
+          h: 96,
+          title: "Individual Info Form",
+          subtitle: "Profile Photo, First Name, Last Name, About (optional)",
+          badge: "Branch A • Individual",
+          recs: ["rec4"],
+        },
+
+        // Branch B: Business + Ownership Check
+        {
+          id: "biz_corp_form",
+          track: "business",
+          kind: "process",
+          x: 1760,
+          y: 1075,
+          w: 360,
+          h: 96,
+          title: "Business Info Form",
+          subtitle:
+            "Logo, Official Business Name, Owner, Official Email, Est. Date, Slang/About",
+          badge: "Branch B • Business",
+          recs: ["rec4"],
+        },
+        {
+          id: "biz_ownership_gate",
+          track: "business",
+          kind: "decision",
+          x: 1785,
+          y: 1215,
+          w: 310,
+          h: 82,
+          title: "Biz Exists OR Unauthorized?",
+          subtitle: "Checks duplicate profile & ownership authority",
+          badge: "Rec #1 & #3 • Ownership",
+          recs: ["rec1", "rec3"],
+        },
+        {
+          id: "biz_ownership_resolve",
+          track: "business",
+          kind: "security",
+          x: 2135,
+          y: 1208,
+          w: 245,
+          h: 96,
+          title: "Ownership & Duplicate Resolution",
+          subtitle:
+            "Request Access to Existing Profile OR Submit Authorization Proof",
+          badge: "Rec #1 & #3",
+          recs: ["rec1", "rec3"],
+        },
+
+        // Merge into Lead Channel Setup
+        {
+          id: "biz_channel_setup",
+          track: "business",
+          kind: "process",
+          x: 1470,
+          y: 1365,
+          w: 460,
+          h: 96,
+          title: "Business Lead Channel Setup",
+          subtitle:
+            "1. In-App Chat (Default)  •  2. WhatsApp (Required)  •  3. Phone Call  •  4. Email",
+          badge: "Rec #7 • Lead Channels",
+          recs: ["rec7"],
+        },
+
+        // 3 Parallel Channel Verification Tracks
+        {
+          id: "ch_wa_form",
+          track: "business",
+          kind: "process",
+          x: 1120,
+          y: 1525,
+          w: 290,
+          h: 74,
+          title: "WhatsApp Channel Form",
+          subtitle: "Enter WhatsApp number & Get OTP",
+          badge: "Rec #7 • Required",
+          recs: ["rec7"],
+        },
+        {
+          id: "ch_wa_verify",
+          track: "business",
+          kind: "security",
+          x: 1120,
+          y: 1640,
+          w: 290,
+          h: 84,
+          title: "WhatsApp OTP Sent & Valid?",
+          subtitle: "Enforces OTP limits & re-verification on change",
+          badge: "Rec #2 & #7",
+          recs: ["rec2", "rec7"],
+        },
+
+        {
+          id: "ch_phone_form",
+          track: "business",
+          kind: "process",
+          x: 1555,
+          y: 1525,
+          w: 290,
+          h: 74,
+          title: "Phone Call Channel Form",
+          subtitle: "Enter Phone Call number & Get OTP",
+          badge: "Rec #7 • Optional",
+          recs: ["rec7"],
+        },
+        {
+          id: "ch_phone_verify",
+          track: "business",
+          kind: "security",
+          x: 1555,
+          y: 1640,
+          w: 290,
+          h: 84,
+          title: "Phone Call OTP Sent & Valid?",
+          subtitle: "Enforces OTP limits & re-verification on change",
+          badge: "Rec #2 & #7",
+          recs: ["rec2", "rec7"],
+        },
+
+        {
+          id: "ch_email_form",
+          track: "business",
+          kind: "process",
+          x: 1990,
+          y: 1525,
+          w: 290,
+          h: 74,
+          title: "Email Channel Form",
+          subtitle: "Enter Business Email & Get OTP",
+          badge: "Rec #7 • Optional",
+          recs: ["rec7"],
+        },
+        {
+          id: "ch_email_verify",
+          track: "business",
+          kind: "security",
+          x: 1990,
+          y: 1640,
+          w: 290,
+          h: 84,
+          title: "Email OTP Sent & Valid?",
+          subtitle: "Enforces OTP limits & re-verification on change",
+          badge: "Rec #2 & #7",
+          recs: ["rec2", "rec7"],
+        },
+
+        // Final Review, Dashboard, Stop
+        {
+          id: "biz_final_review",
+          track: "business",
+          kind: "security",
+          x: 1475,
+          y: 1785,
+          w: 450,
+          h: 92,
+          title: "Final Review & Account Summary",
+          subtitle:
+            "Confirm details, switch Individual/Business type if needed & enforce re-verification on edit",
+          badge: "Rec #4 & #7 • Final Gate",
+          recs: ["rec4", "rec7"],
+        },
+        {
+          id: "biz_dashboard",
+          track: "business",
+          kind: "process",
+          x: 1560,
+          y: 1920,
+          w: 280,
+          h: 72,
+          title: "Business Dashboard",
+          subtitle: "Verified Business profile live",
+          badge: "Onboarding Complete",
+          recs: [],
+        },
+        {
+          id: "biz_stop",
+          track: "business",
+          kind: "terminal",
+          x: 1610,
+          y: 2022,
+          w: 180,
+          h: 50,
+          title: "STOP",
+          subtitle: "Business Flow End",
+          badge: "",
+          recs: [],
+        },
+      ];
+
+      // =========================================================================
+      // 3. CONNECTOR DEFINITIONS (ORTHOGONAL & CLEANLY LABELED)
+      // =========================================================================
+      const CONNECTIONS = [
+        // Common Entry
+        { from: "start", to: "consent_gate", track: "common" },
+        { from: "consent_gate", to: "select_user_type", track: "common" },
+        {
+          from: "select_user_type",
+          to: "exp_form",
+          track: "explorer",
+          label: "Explorer",
+          tone: "indigo",
+          pathType: "split-left",
+        },
+        {
+          from: "select_user_type",
+          to: "biz_eligibility",
+          track: "business",
+          label: "Business",
+          tone: "indigo",
+          pathType: "split-right",
+        },
+
+        // Explorer Flow
+        { from: "exp_form", to: "exp_valid_input", track: "explorer" },
+        {
+          from: "exp_valid_input",
+          to: "exp_inline_err",
+          track: "explorer",
+          label: "NO",
+          tone: "no",
+          pathType: "left-out",
+        },
+        {
+          from: "exp_inline_err",
+          to: "exp_form",
+          track: "explorer",
+          label: "Fix",
+          tone: "no",
+          pathType: "loop-up-left",
+        },
+        {
+          from: "exp_valid_input",
+          to: "exp_dup_check",
+          track: "explorer",
+          label: "YES",
+          tone: "yes",
+        },
+        {
+          from: "exp_dup_check",
+          to: "exp_dup_recovery",
+          track: "explorer",
+          label: "YES (Dup)",
+          tone: "no",
+          pathType: "right-out",
+        },
+        {
+          from: "exp_dup_check",
+          to: "exp_otp_view",
+          track: "explorer",
+          label: "NO (New)",
+          tone: "yes",
+        },
+        { from: "exp_otp_view", to: "exp_service_ok", track: "explorer" },
+        {
+          from: "exp_service_ok",
+          to: "exp_outage_fallback",
+          track: "explorer",
+          label: "NO",
+          tone: "no",
+          pathType: "left-out",
+        },
+        {
+          from: "exp_outage_fallback",
+          to: "exp_otp_view",
+          track: "explorer",
+          label: "Retry",
+          tone: "no",
+          pathType: "loop-up-left",
+        },
+        {
+          from: "exp_service_ok",
+          to: "exp_otp_valid",
+          track: "explorer",
+          label: "YES",
+          tone: "yes",
+        },
+        {
+          from: "exp_otp_valid",
+          to: "exp_otp_lockout",
+          track: "explorer",
+          label: "NO",
+          tone: "no",
+          pathType: "right-out",
+        },
+        {
+          from: "exp_otp_lockout",
+          to: "exp_otp_view",
+          track: "explorer",
+          label: "Retry",
+          tone: "no",
+          pathType: "loop-up-right",
+        },
+        {
+          from: "exp_otp_valid",
+          to: "exp_dashboard",
+          track: "explorer",
+          label: "YES",
+          tone: "yes",
+        },
+        { from: "exp_dashboard", to: "exp_stop", track: "explorer" },
+
+        // Business Flow
+        { from: "biz_eligibility", to: "biz_phone_valid", track: "business" },
+        {
+          from: "biz_phone_valid",
+          to: "biz_phone_err",
+          track: "business",
+          label: "NO / DUP",
+          tone: "no",
+          pathType: "right-out",
+        },
+        {
+          from: "biz_phone_valid",
+          to: "biz_phone_otp_view",
+          track: "business",
+          label: "YES",
+          tone: "yes",
+        },
+        {
+          from: "biz_phone_otp_view",
+          to: "biz_phone_otp_valid",
+          track: "business",
+        },
+        {
+          from: "biz_phone_otp_valid",
+          to: "biz_phone_otp_err",
+          track: "business",
+          label: "NO",
+          tone: "no",
+          pathType: "right-out",
+        },
+        {
+          from: "biz_phone_otp_err",
+          to: "biz_phone_otp_view",
+          track: "business",
+          label: "Retry",
+          tone: "no",
+          pathType: "loop-up-right",
+        },
+        {
+          from: "biz_phone_otp_valid",
+          to: "biz_account_type",
+          track: "business",
+          label: "YES",
+          tone: "yes",
+        },
+
+        // Account Type Split
+        {
+          from: "biz_account_type",
+          to: "biz_ind_form",
+          track: "business",
+          label: "Individual",
+          tone: "indigo",
+          pathType: "split-left",
+        },
+        {
+          from: "biz_account_type",
+          to: "biz_corp_form",
+          track: "business",
+          label: "Business",
+          tone: "indigo",
+          pathType: "split-right",
+        },
+
+        // Branch B Ownership Check
+        { from: "biz_corp_form", to: "biz_ownership_gate", track: "business" },
+        {
+          from: "biz_ownership_gate",
+          to: "biz_ownership_resolve",
+          track: "business",
+          label: "YES",
+          tone: "no",
+          pathType: "right-out",
+        },
+
+        // Merge into Channel Setup
+        {
+          from: "biz_ind_form",
+          to: "biz_channel_setup",
+          track: "business",
+          pathType: "merge-down",
+        },
+        {
+          from: "biz_ownership_gate",
+          to: "biz_channel_setup",
+          track: "business",
+          label: "NO / Verified",
+          tone: "yes",
+          pathType: "merge-down",
+        },
+
+        // Parallel Channel Tracks
+        {
+          from: "biz_channel_setup",
+          to: "ch_wa_form",
+          track: "business",
+          label: "WhatsApp",
+          tone: "indigo",
+          pathType: "fan-out",
+        },
+        {
+          from: "biz_channel_setup",
+          to: "ch_phone_form",
+          track: "business",
+          label: "Phone Call",
+          tone: "indigo",
+          pathType: "fan-out",
+        },
+        {
+          from: "biz_channel_setup",
+          to: "ch_email_form",
+          track: "business",
+          label: "Email",
+          tone: "indigo",
+          pathType: "fan-out",
+        },
+
+        { from: "ch_wa_form", to: "ch_wa_verify", track: "business" },
+        { from: "ch_phone_form", to: "ch_phone_verify", track: "business" },
+        { from: "ch_email_form", to: "ch_email_verify", track: "business" },
+
+        // Merge into Final Review
+        {
+          from: "ch_wa_verify",
+          to: "biz_final_review",
+          track: "business",
+          label: "Verified",
+          tone: "yes",
+          pathType: "fan-in",
+        },
+        {
+          from: "ch_phone_verify",
+          to: "biz_final_review",
+          track: "business",
+          label: "Verified",
+          tone: "yes",
+          pathType: "fan-in",
+        },
+        {
+          from: "ch_email_verify",
+          to: "biz_final_review",
+          track: "business",
+          label: "Verified",
+          tone: "yes",
+          pathType: "fan-in",
+        },
+
+        // Final Review -> Dashboard -> Stop
+        { from: "biz_final_review", to: "biz_dashboard", track: "business" },
+        { from: "biz_dashboard", to: "biz_stop", track: "business" },
+      ];
+
+      // =========================================================================
+      // 4. APPLICATION STATE & PAN/ZOOM ENGINE
+      // =========================================================================
+      let state = {
+        scale: 0.62,
+        panX: 40,
+        panY: 16,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        activeRec: null,
+        trackFilter: "all",
+        editingNodeId: null,
+        isAddingNode: false,
+      };
+
+      const viewport = document.getElementById("canvas-viewport");
+      const stage = document.getElementById("canvas-stage");
+      const nodesLayer = document.getElementById("nodes-layer");
+      const connectorPaths = document.getElementById("connector-paths");
+
+      function updateTransform() {
+        stage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+        document.getElementById("zoom-level-text").textContent =
+          `${Math.round(state.scale * 100)}%`;
+      }
+
+      function zoomBy(delta, centerX = null, centerY = null) {
+        const rect = viewport.getBoundingClientRect();
+        const cx = centerX !== null ? centerX : rect.width / 2;
+        const cy = centerY !== null ? centerY : rect.height / 2;
+
+        const prevScale = state.scale;
+        const nextScale = Math.min(1.6, Math.max(0.28, prevScale + delta));
+        if (nextScale === prevScale) return;
+
+        const ratio = nextScale / prevScale;
+        state.panX = cx - (cx - state.panX) * ratio;
+        state.panY = cy - (cy - state.panY) * ratio;
+        state.scale = nextScale;
+        updateTransform();
+      }
+
+      function fitToScreen() {
+        const rect = viewport.getBoundingClientRect();
+        let targetW = 2460;
+        let targetH = 2150;
+        let offsetX = 0;
+
+        if (state.trackFilter === "explorer") {
+          targetW = 1040;
+          targetH = 1520;
+          offsetX = 40;
+        } else if (state.trackFilter === "business") {
+          targetW = 1420;
+          targetH = 2150;
+          offsetX = 1030;
+        }
+
+        const scaleX = (rect.width - 48) / targetW;
+        const scaleY = (rect.height - 48) / targetH;
+        state.scale = Math.min(1.05, Math.max(0.32, Math.min(scaleX, scaleY)));
+        state.panX =
+          (rect.width - targetW * state.scale) / 2 - offsetX * state.scale;
+        state.panY = 20;
+        updateTransform();
+      }
+
+      // Mouse Pan & Wheel Zoom
+      viewport.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".flow-node")) return;
+        state.isDragging = true;
+        state.dragStartX = e.clientX - state.panX;
+        state.dragStartY = e.clientY - state.panY;
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!state.isDragging) return;
+        state.panX = e.clientX - state.dragStartX;
+        state.panY = e.clientY - state.dragStartY;
+        updateTransform();
+      });
+
+      window.addEventListener("mouseup", () => {
+        state.isDragging = false;
+      });
+
+      viewport.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const rect = viewport.getBoundingClientRect();
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          zoomBy(delta, e.clientX - rect.left, e.clientY - rect.top);
+        },
+        { passive: false },
+      );
+
+      // Touch Pan Support
+      let lastTouchX = 0;
+      let lastTouchY = 0;
+      viewport.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1 && !e.target.closest(".flow-node")) {
+            state.isDragging = true;
+            lastTouchX = e.touches[0].clientX - state.panX;
+            lastTouchY = e.touches[0].clientY - state.panY;
+          }
+        },
+        { passive: true },
+      );
+
+      viewport.addEventListener(
+        "touchmove",
+        (e) => {
+          if (state.isDragging && e.touches.length === 1) {
+            state.panX = e.touches[0].clientX - lastTouchX;
+            state.panY = e.touches[0].clientY - lastTouchY;
+            updateTransform();
+          }
+        },
+        { passive: true },
+      );
+
+      viewport.addEventListener("touchend", () => {
+        state.isDragging = false;
+      });
+
+      // =========================================================================
+      // 5. RENDERING NODES & SVG CONNECTORS
+      // =========================================================================
+      function getNodeStyleClasses(kind) {
+        switch (kind) {
+          case "terminal":
+            return {
+              box: "rounded-full bg-gradient-to-r from-emerald-500/20 to-teal-500/20 dark:from-emerald-950/90 dark:to-teal-950/90 border-2 border-emerald-500 text-emerald-950 dark:text-emerald-100 shadow-lg shadow-emerald-500/15",
+              badge: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300",
+              icon: "●",
+            };
+          case "decision":
+            return {
+              box: "rounded-2xl bg-white/95 dark:bg-purple-950/80 border-2 border-purple-500 text-slate-900 dark:text-purple-50 shadow-xl shadow-purple-500/15",
+              badge: "bg-purple-500/20 text-purple-700 dark:text-purple-300",
+              icon: "◆",
+            };
+          case "security":
+            return {
+              box: "rounded-2xl bg-white/95 dark:bg-indigo-950/85 border-2 border-indigo-500 text-slate-900 dark:text-indigo-50 shadow-xl shadow-indigo-500/15",
+              badge: "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300",
+              icon: "🛡️",
+            };
+          case "error":
+            return {
+              box: "rounded-2xl bg-rose-50/95 dark:bg-rose-950/85 border-2 border-rose-500/80 text-rose-950 dark:text-rose-100 shadow-xl shadow-rose-500/15",
+              badge: "bg-rose-500/20 text-rose-700 dark:text-rose-300",
+              icon: "⚠️",
+            };
+          case "note":
+            return {
+              box: "rounded-2xl bg-amber-50/95 dark:bg-amber-950/90 border-2 border-amber-400 text-amber-950 dark:text-amber-100 shadow-xl shadow-amber-500/15",
+              badge: "bg-amber-500/20 text-amber-800 dark:text-amber-300",
+              icon: "📌",
+            };
+          case "process":
+          default:
+            return {
+              box: "rounded-2xl bg-white/95 dark:bg-slate-900/95 border-2 border-sky-500/80 text-slate-900 dark:text-slate-100 shadow-xl shadow-sky-500/10",
+              badge: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+              icon: "▣",
+            };
+        }
+      }
+
+      function renderDiagram() {
+        nodesLayer.innerHTML = "";
+        const nodeMap = {};
+        nodes.forEach((n) => (nodeMap[n.id] = n));
+
+        // Render HTML Nodes
+        nodes.forEach((node) => {
+          const isTrackHidden =
+            state.trackFilter !== "all" &&
+            node.track !== "common" &&
+            node.track !== state.trackFilter;
+
+          if (isTrackHidden) return;
+
+          const styles = getNodeStyleClasses(node.kind);
+          const isHighlighted =
+            state.activeRec && node.recs && node.recs.includes(state.activeRec);
+          const isDimmed = state.activeRec && !isHighlighted;
+
+          const el = document.createElement("div");
+          el.id = `node-${node.id}`;
+          el.style.left = `${node.x}px`;
+          el.style.top = `${node.y}px`;
+          el.style.width = `${node.w}px`;
+          el.style.minHeight = `${node.h}px`;
+          el.className = `flow-node absolute px-3.5 py-2.5 flex flex-col justify-center cursor-pointer backdrop-blur-md ${styles.box} ${
+            isHighlighted ? "node-highlighted" : ""
+          } ${isDimmed ? "node-dimmed" : ""}`;
+
+          el.onclick = (e) => {
+            e.stopPropagation();
+            openEditModal(node.id);
+          };
+
+          const badgeHTML = node.badge
+            ? `<div class="flex items-center justify-between gap-1 mb-1">
+               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${styles.badge}">
+                 <span>${styles.icon}</span>
+                 <span>${escapeHTML(node.badge)}</span>
+               </span>
+               <span class="text-[10px] opacity-40 hover:opacity-100">✎</span>
+             </div>`
+            : "";
+
+          const isTerminal = node.kind === "terminal";
+          el.innerHTML = `
+          ${badgeHTML}
+          <div class="${isTerminal ? "text-center font-extrabold tracking-wider text-sm" : "font-bold text-[13px] leading-snug"}">
+            ${escapeHTML(node.title)}
+          </div>
+          ${
+            node.subtitle && !isTerminal
+              ? `<div class="text-[11px] opacity-80 leading-snug mt-0.5 font-normal">${escapeHTML(node.subtitle)}</div>`
+              : ""
+          }
+        `;
+
+          nodesLayer.appendChild(el);
+        });
+
+        // Render SVG Connectors
+        let pathsSVG = "";
+        CONNECTIONS.forEach((conn) => {
+          const src = nodeMap[conn.from];
+          const dst = nodeMap[conn.to];
+          if (!src || !dst) return;
+
+          if (
+            state.trackFilter !== "all" &&
+            conn.track !== "common" &&
+            conn.track !== state.trackFilter
+          ) {
+            return;
+          }
+
+          const isDimmed =
+            state.activeRec &&
+            !(
+              (src.recs && src.recs.includes(state.activeRec)) ||
+              (dst.recs && dst.recs.includes(state.activeRec))
+            );
+
+          const strokeColor =
+            conn.tone === "yes"
+              ? "#10b981"
+              : conn.tone === "no"
+                ? "#f43f5e"
+                : conn.tone === "indigo"
+                  ? "#818cf8"
+                  : "#64748b";
+
+          const marker =
+            conn.tone === "yes"
+              ? "url(#arrow-yes)"
+              : conn.tone === "no"
+                ? "url(#arrow-no)"
+                : conn.tone === "indigo"
+                  ? "url(#arrow-indigo)"
+                  : "url(#arrow-default)";
+
+          const sx = src.x + src.w / 2;
+          const sy = src.y + src.h;
+          const dx = dst.x + dst.w / 2;
+          const dy = dst.y;
+
+          let d = "";
+          let labelX = (sx + dx) / 2;
+          let labelY = (sy + dy) / 2;
+
+          if (
+            conn.pathType === "split-left" ||
+            conn.pathType === "split-right"
+          ) {
+            const midY = sy + (dy - sy) * 0.52;
+            d = `M ${sx} ${sy} L ${sx} ${midY} L ${dx} ${midY} L ${dx} ${dy - 4}`;
+            labelX = dx;
+            labelY = midY - 12;
+          } else if (conn.pathType === "left-out") {
+            const startX = src.x;
+            const startY = src.y + src.h / 2;
+            const endX = dst.x + dst.w;
+            const endY = dst.y + dst.h / 2;
+            d = `M ${startX} ${startY} L ${endX + 4} ${endY}`;
+            labelX = (startX + endX) / 2;
+            labelY = startY - 10;
+          } else if (conn.pathType === "right-out") {
+            const startX = src.x + src.w;
+            const startY = src.y + src.h / 2;
+            const endX = dst.x;
+            const endY = dst.y + dst.h / 2;
+            d = `M ${startX} ${startY} L ${endX - 4} ${endY}`;
+            labelX = (startX + endX) / 2;
+            labelY = startY - 10;
+          } else if (conn.pathType === "loop-up-left") {
+            const startX = src.x + src.w / 2;
+            const startY = src.y;
+            const endX = dst.x;
+            const endY = dst.y + dst.h / 2;
+            d = `M ${startX} ${startY} L ${startX} ${endY} L ${endX - 4} ${endY}`;
+            labelX = startX - 24;
+            labelY = (startY + endY) / 2;
+          } else if (conn.pathType === "loop-up-right") {
+            const startX = src.x + src.w / 2;
+            const startY = src.y;
+            const endX = dst.x + dst.w;
+            const endY = dst.y + dst.h / 2;
+            d = `M ${startX} ${startY} L ${startX} ${endY} L ${endX + 4} ${endY}`;
+            labelX = startX + 26;
+            labelY = (startY + endY) / 2;
+          } else if (conn.pathType === "merge-down") {
+            const mergeY = dy - 38;
+            d = `M ${sx} ${sy} L ${sx} ${mergeY} L ${dx} ${mergeY} L ${dx} ${dy - 4}`;
+            labelX = sx;
+            labelY = sy + 20;
+          } else if (conn.pathType === "fan-out") {
+            const busY = sy + 28;
+            d = `M ${sx} ${sy} L ${sx} ${busY} L ${dx} ${busY} L ${dx} ${dy - 4}`;
+            labelX = dx;
+            labelY = busY + 16;
+          } else if (conn.pathType === "fan-in") {
+            const busY = dy - 30;
+            d = `M ${sx} ${sy} L ${sx} ${busY} L ${dx} ${busY} L ${dx} ${dy - 4}`;
+            labelX = sx;
+            labelY = sy + 18;
+          } else {
+            // Direct vertical or subtle orthogonal step
+            if (Math.abs(sx - dx) < 6) {
+              d = `M ${sx} ${sy} L ${dx} ${dy - 4}`;
+            } else {
+              const midY = (sy + dy) / 2;
+              d = `M ${sx} ${sy} L ${sx} ${midY} L ${dx} ${midY} L ${dx} ${dy - 4}`;
+            }
+          }
+
+          const opacity = isDimmed ? "0.18" : "0.92";
+          const dash =
+            conn.pathType && conn.pathType.startsWith("loop")
+              ? 'stroke-dasharray="5 4"'
+              : "";
+
+          pathsSVG += `<path d="${d}" fill="none" stroke="${strokeColor}" stroke-width="2.2" ${dash} opacity="${opacity}" marker-end="${marker}" />`;
+
+          if (conn.label) {
+            const pillW = conn.label.length * 6.5 + 16;
+            const pillBg =
+              conn.tone === "yes"
+                ? "#065f46"
+                : conn.tone === "no"
+                  ? "#881337"
+                  : conn.tone === "indigo"
+                    ? "#312e81"
+                    : "#1e293b";
+            const pillText =
+              conn.tone === "yes"
+                ? "#6ee7b7"
+                : conn.tone === "no"
+                  ? "#fda4af"
+                  : conn.tone === "indigo"
+                    ? "#c7d2fe"
+                    : "#e2e8f0";
+
+            pathsSVG += `
+            <g opacity="${opacity}">
+              <rect x="${labelX - pillW / 2}" y="${labelY - 10}" width="${pillW}" height="20" rx="10" fill="${pillBg}" stroke="${strokeColor}" stroke-width="1" />
+              <text x="${labelX}" y="${labelY + 3.5}" text-anchor="middle" fill="${pillText}" font-family="Inter, sans-serif" font-size="10" font-weight="700">${escapeHTML(conn.label)}</text>
+            </g>
+          `;
+          }
+        });
+
+        connectorPaths.innerHTML = pathsSVG;
+      }
+
+      // =========================================================================
+      // 6. RECOMMENDATION HIGHLIGHTING & DRAWER UI
+      // =========================================================================
+      function initRecommendationUI() {
+        const pillsContainer = document.getElementById("rec-pills-container");
+        const listContainer = document.getElementById("rec-list");
+
+        pillsContainer.innerHTML = "";
+        listContainer.innerHTML = "";
+
+        RECOMMENDATIONS.forEach((rec) => {
+          // Top Bar Pill
+          const pill = document.createElement("button");
+          pill.id = `rec-pill-${rec.id}`;
+          pill.textContent = rec.code;
+          pill.title = rec.title;
+          pill.className =
+            "rec-pill px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition";
+          pill.onclick = () => selectRec(rec.id);
+          pillsContainer.appendChild(pill);
+
+          // Drawer Card
+          const card = document.createElement("div");
+          card.id = `rec-card-${rec.id}`;
+          card.className =
+            "rec-card p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:border-sky-500/60 cursor-pointer transition";
+          card.onclick = () => selectRec(rec.id);
+          card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">${rec.code}</span>
+            <span class="text-[10px] text-sky-500 font-semibold">Highlight Nodes →</span>
+          </div>
+          <h4 class="text-xs font-bold text-slate-900 dark:text-white mb-1">${escapeHTML(rec.title)}</h4>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">${escapeHTML(rec.solution)}</p>
+        `;
+          listContainer.appendChild(card);
+        });
+      }
+
+      function selectRec(recId) {
+        state.activeRec = state.activeRec === recId ? null : recId;
+
+        // Update Pills
+        document.querySelectorAll(".rec-pill").forEach((btn) => {
+          btn.className =
+            "rec-pill px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition";
+        });
+
+        const activeBtn = document.getElementById(
+          state.activeRec ? `rec-pill-${state.activeRec}` : "rec-pill-all",
+        );
+        if (activeBtn) {
+          activeBtn.className =
+            "rec-pill px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap bg-sky-500 text-white shadow-md shadow-sky-500/25 border border-sky-400 transition";
+        }
+
+        // Update Drawer Cards & Spotlight
+        document.querySelectorAll(".rec-card").forEach((c) => {
+          c.classList.remove("ring-2", "ring-sky-500", "bg-sky-500/10");
+        });
+
+        const spotlightBadge = document.getElementById("spotlight-badge");
+        const spotlightTitle = document.getElementById("spotlight-title");
+        const spotlightProblem = document.getElementById("spotlight-problem");
+        const spotlightSolBox = document.getElementById(
+          "spotlight-solution-box",
+        );
+        const spotlightSol = document.getElementById("spotlight-solution");
+        const clearBtn = document.getElementById("spotlight-clear");
+
+        if (state.activeRec) {
+          const rec = RECOMMENDATIONS.find((r) => r.id === state.activeRec);
+          const card = document.getElementById(`rec-card-${rec.id}`);
+          if (card)
+            card.classList.add("ring-2", "ring-sky-500", "bg-sky-500/10");
+
+          spotlightBadge.textContent = `${rec.code} • Active Highlight`;
+          spotlightTitle.textContent = rec.title;
+          spotlightProblem.textContent = `Gap Identified: ${rec.problem}`;
+          spotlightSol.textContent = rec.solution;
+          spotlightSolBox.classList.remove("hidden");
+          clearBtn.classList.remove("hidden");
+        } else {
+          spotlightBadge.textContent = "Architecture Overview";
+          spotlightTitle.textContent = "All 8 Recommendations Integrated";
+          spotlightProblem.textContent =
+            "Click any recommendation card below to highlight the exact decision gates, security checks, and recovery flows added to the diagram.";
+          spotlightSolBox.classList.add("hidden");
+          clearBtn.classList.add("hidden");
+        }
+
+        renderDiagram();
+      }
+
+      function toggleRecDrawer() {
+        const drawer = document.getElementById("rec-drawer");
+        drawer.classList.toggle("hidden");
+      }
+
+      function setTrackFilter(filter) {
+        state.trackFilter = filter;
+        document.querySelectorAll(".track-btn").forEach((btn) => {
+          btn.className =
+            "track-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+        });
+        const active = document.getElementById(`filter-${filter}`);
+        if (active) {
+          active.className =
+            "track-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm";
+        }
+        renderDiagram();
+        fitToScreen();
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const body = document.body;
+        if (html.classList.contains("dark")) {
+          html.classList.remove("dark");
+          body.classList.remove("canvas-grid-dark", "text-slate-100");
+          body.classList.add("canvas-grid-light", "text-slate-900");
+        } else {
+          html.classList.add("dark");
+          body.classList.remove("canvas-grid-light", "text-slate-900");
+          body.classList.add("canvas-grid-dark", "text-slate-100");
+        }
+      }
+
+      // =========================================================================
+      // 7. INLINE NODE EDITING & CUSTOM STICKY CREATION
+      // =========================================================================
+      function openEditModal(nodeId) {
+        const node = nodes.find((n) => n.id === nodeId);
+        if (!node) return;
+        state.editingNodeId = nodeId;
+        state.isAddingNode = false;
+
+        document.getElementById("modal-heading").textContent =
+          "Edit Flowchart Node";
+        document.getElementById("edit-title").value = node.title;
+        document.getElementById("edit-subtitle").value = node.subtitle || "";
+        document.getElementById("edit-badge").value = node.badge || "";
+        document.getElementById("edit-kind").value = node.kind || "process";
+
+        const delBtn = document.getElementById("delete-node-btn");
+        if (node.isCustom) {
+          delBtn.classList.remove("hidden");
+        } else {
+          delBtn.classList.add("hidden");
+        }
+
+        const modal = document.getElementById("edit-modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function openAddNodeModal() {
+        state.editingNodeId = null;
+        state.isAddingNode = true;
+
+        document.getElementById("modal-heading").textContent =
+          "Add Custom Sticky Note / Step";
+        document.getElementById("edit-title").value = "New Review Note";
+        document.getElementById("edit-subtitle").value =
+          "Add custom stakeholder note or edge-case check here";
+        document.getElementById("edit-badge").value = "Custom Note";
+        document.getElementById("edit-kind").value = "note";
+        document.getElementById("delete-node-btn").classList.add("hidden");
+
+        const modal = document.getElementById("edit-modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeEditModal() {
+        const modal = document.getElementById("edit-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function saveNodeEdit() {
+        const title =
+          document.getElementById("edit-title").value.trim() || "Untitled Node";
+        const subtitle = document.getElementById("edit-subtitle").value.trim();
+        const badge = document.getElementById("edit-badge").value.trim();
+        const kind = document.getElementById("edit-kind").value;
+
+        if (state.isAddingNode) {
+          const customCount = nodes.filter((n) => n.isCustom).length;
+          nodes.push({
+            id: `custom_${Date.now()}`,
+            track: "common",
+            kind,
+            x: 1060 + (customCount % 3) * 40,
+            y: 350 + customCount * 110,
+            w: 300,
+            h: 88,
+            title,
+            subtitle,
+            badge,
+            recs: [],
+            isCustom: true,
+          });
+          showToast("Custom note added to canvas!");
+        } else if (state.editingNodeId) {
+          const node = nodes.find((n) => n.id === state.editingNodeId);
+          if (node) {
+            node.title = title;
+            node.subtitle = subtitle;
+            node.badge = badge;
+            node.kind = kind;
+            showToast("Node updated!");
+          }
+        }
+
+        closeEditModal();
+        renderDiagram();
+      }
+
+      function deleteCurrentNode() {
+        if (!state.editingNodeId) return;
+        nodes = nodes.filter((n) => n.id !== state.editingNodeId);
+        closeEditModal();
+        renderDiagram();
+        showToast("Custom note deleted.");
+      }
+
+      // =========================================================================
+      // 8. VECTOR SVG (FIGMA / FIGJAM) & HIGH-RES PNG EXPORT ENGINE
+      // =========================================================================
+      function buildStandaloneSVGString() {
+        const width = 2460;
+        const height = 2150;
+        const connectorMarkup = connectorPaths.innerHTML;
+
+        const palette = {
+          terminal: {
+            fill: "#ecfdf5",
+            stroke: "#10b981",
+            text: "#064e3b",
+            sub: "#047857",
+          },
+          decision: {
+            fill: "#f5f3ff",
+            stroke: "#8b5cf6",
+            text: "#3b0764",
+            sub: "#5b21b6",
+          },
+          security: {
+            fill: "#eef2ff",
+            stroke: "#6366f1",
+            text: "#1e1b4b",
+            sub: "#3730a3",
+          },
+          error: {
+            fill: "#fff1f2",
+            stroke: "#f43f5e",
+            text: "#881337",
+            sub: "#9f1239",
+          },
+          note: {
+            fill: "#fffbeb",
+            stroke: "#f59e0b",
+            text: "#78350f",
+            sub: "#92400e",
+          },
+          process: {
+            fill: "#f0f9ff",
+            stroke: "#0284c7",
+            text: "#0c4a6e",
+            sub: "#0369a1",
+          },
+        };
+
+        let nodesSVG = "";
+        nodes.forEach((n) => {
+          const p = palette[n.kind] || palette.process;
+          const rx = n.kind === "terminal" ? n.h / 2 : 14;
+          const titleLines = wrapTextLines(
+            n.title,
+            Math.floor((n.w - 28) / 7.2),
+          );
+          const subLines = n.subtitle
+            ? wrapTextLines(n.subtitle, Math.floor((n.w - 28) / 6.1))
+            : [];
+
+          nodesSVG += `<g id="svg-node-${n.id}">`;
+          nodesSVG += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2.2" />`;
+
+          let curY = n.y + 22;
+          if (n.badge && n.kind !== "terminal") {
+            nodesSVG += `<text x="${n.x + 14}" y="${curY}" fill="${p.stroke}" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700">${escapeXML(n.badge)}</text>`;
+            curY += 17;
+          } else if (n.kind === "terminal") {
+            curY = n.y + n.h / 2 + 5;
+          }
+
+          titleLines.forEach((line) => {
+            const tx = n.kind === "terminal" ? n.x + n.w / 2 : n.x + 14;
+            const anchor = n.kind === "terminal" ? "middle" : "start";
+            nodesSVG += `<text x="${tx}" y="${curY}" text-anchor="${anchor}" fill="${p.text}" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700">${escapeXML(line)}</text>`;
+            curY += 16;
+          });
+
+          if (n.kind !== "terminal") {
+            subLines.slice(0, 3).forEach((line) => {
+              nodesSVG += `<text x="${n.x + 14}" y="${curY}" fill="${p.sub}" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="400">${escapeXML(line)}</text>`;
+              curY += 14;
+            });
+          }
+
+          nodesSVG += `</g>`;
+        });
+
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+    </marker>
+    <marker id="arrow-yes" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981" />
+    </marker>
+    <marker id="arrow-no" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f43f5e" />
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#818cf8" />
+    </marker>
+  </defs>
+  <rect width="${width}" height="${height}" fill="#ffffff" />
+  <text x="60" y="54" fill="#0f172a" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800">Target Onboarding Flowchart (Explorer &amp; Business)</text>
+  <text x="60" y="78" fill="#475569" font-family="Inter, Arial, sans-serif" font-size="13">Includes All 8 Key Findings &amp; Security/UX Recommendations • Editable Vector Layers</text>
+
+  <rect x="60" y="340" width="940" height="1740" rx="28" fill="#f0f9ff" stroke="#7dd3fc" stroke-dasharray="8 6" stroke-width="1.5" />
+  <text x="95" y="378" fill="#0284c7" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1.5">LEFT TRACK • EXPLORER ONBOARDING FLOW</text>
+
+  <rect x="1050" y="340" width="1350" height="1740" rx="28" fill="#f5f3ff" stroke="#c4b5fd" stroke-dasharray="8 6" stroke-width="1.5" />
+  <text x="1085" y="378" fill="#7c3aed" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="1.5">RIGHT TRACK • BUSINESS ONBOARDING &amp; CHANNEL VERIFICATION FLOW</text>
+
+  <g id="connectors">${connectorMarkup}</g>
+  <g id="nodes">${nodesSVG}</g>
+</svg>`;
+      }
+
+      function exportAsSVG() {
+        const svgContent = buildStandaloneSVGString();
+        const blob = new Blob([svgContent], {
+          type: "image/svg+xml;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, "Target_Onboarding_Flowchart_FigJam.svg");
+        showToast(
+          "Editable SVG downloaded! Drag into Figma or FigJam and Ungroup.",
+        );
+      }
+
+      function exportAsPNG() {
+        const svgContent = buildStandaloneSVGString();
+        const svgBlob = new Blob([svgContent], {
+          type: "image/svg+xml;charset=utf-8",
+        });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = 2; // Crisp 2x Retina Resolution
+          canvas.width = 2460 * scale;
+          canvas.height = 2150 * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob((pngBlob) => {
+            const pngUrl = URL.createObjectURL(pngBlob);
+            triggerDownload(pngUrl, "Target_Onboarding_Flowchart_HighRes.png");
+            showToast("High-resolution PNG downloaded!");
+          }, "image/png");
+        };
+        img.src = url;
+      }
+
+      function triggerDownload(url, filename) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      // =========================================================================
+      // 9. UTILITY HELPERS
+      // =========================================================================
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function escapeXML(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function wrapTextLines(text, maxChars) {
+        const words = String(text).split(/\s+/);
+        const lines = [];
+        let current = "";
+        words.forEach((word) => {
+          if ((current + " " + word).trim().length <= maxChars) {
+            current = (current + " " + word).trim();
+          } else {
+            if (current) lines.push(current);
+            current = word;
+          }
+        });
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function showToast(message) {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className =
+          "px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold border border-sky-500/40 shadow-xl flex items-center gap-2 transition-all duration-300";
+        toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // =========================================================================
+      // 10. INITIALIZATION
+      // =========================================================================
+      window.addEventListener("DOMContentLoaded", () => {
+        initRecommendationUI();
+        renderDiagram();
+        fitToScreen();
+      });
+    </script>
+  </body>
+</html>
